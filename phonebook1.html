@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Phone Book</title>
+  <title>Assignment 9</title>
+</head>
+<style>
+    *{
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+body{
+    background-color: #eecfcf;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+}
+
+.container{
+    width: 500px;
+    background: rgb(203, 247, 223);
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.2);
+}
+
+h1{
+    text-align: center;
+    margin-bottom: 20px;
+    color: #3709f0;
+}
+
+form{
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+form input{
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+}
+
+form button{
+    padding: 10px;
+    background-color: #007bff;
+    color: rgb(10, 9, 9);
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 16px;
+}
+
+form button:hover{
+    background-color: #0056b3;
+}
+
+#search{
+    width: 100%;
+    margin-top: 20px;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    position: relative;
+    align-items: bottom;
+}
+
+.contact-card{
+    background: #f5f3f3;
+    border: 1px solid #ddd;
+    padding: 15px;
+    border-radius: 8px;
+    margin-top: 15px;
+}
+
+.contact-card h3{
+    color: #222;
+    margin-bottom: 8px;
+}
+
+.contact-card p{
+    margin-bottom: 5px;
+    color: #121010;
+}
+
+.actions{
+    margin-top: 10px;
+}
+
+.actions button{
+    padding: 8px 12px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    color: rgb(13, 12, 12);
+    margin-right: 10px;
+}
+
+.edit-btn{
+    background-color: green;
+}
+
+.delete-btn{
+    background-color: red;
+}
+
+#message{
+    margin-top: 10px;
+    text-align: center;
+    font-weight: bold;
+}
+</style>
+<body>
+
+  <div class="container">
+    <h1>Phone Book</h1>
+
+    <form id="contactForm">
+      <input type="hidden" id="contactId">
+
+      <input type="text" id="name" placeholder="Name" required>
+      <input type="text" id="phone" placeholder="Phone Number" required>
+      <input type="email" id="email" placeholder="Email" required>
+
+      <button type="submit">Save Contact</button>
+    </form>
+
+    <input type="text" id="search" placeholder="Search by name...">
+
+    <p id="message"></p>
+
+    <div id="contactList"></div>
+  </div>
+
+  <script>
+   const API_URL = "https://6a2259755c61035328699fa4.mockapi.io/contacts";
+
+const contactForm = document.getElementById("contactForm");
+const contactListId = document.getElementById("contactList");
+const searchId = document.getElementById("search");
+const messageId = document.getElementById("message");
+
+const contactId = document.getElementById("contactId");
+const nameId = document.getElementById("name");
+const phoneId = document.getElementById("phone");
+const emailId = document.getElementById("email");
+
+async function fetchContacts() {
+    try {
+        const response = await fetch(API_URL);
+
+        if (!response.ok) {
+            throw new Error("Failed to fetch contacts");
+        }
+
+        const contacts = await response.json();
+        displayContacts(contacts);
+
+    } catch (error) {
+        showMessage(error.message, "red");
+    }
+}
+
+
+function displayContacts(contacts) {
+
+    contactListId.innerHTML = "";
+
+    contacts.forEach(contact => {
+
+        const card = document.createElement("div");
+        card.classList.add("contact-card");
+
+        card.innerHTML = `
+            <h3>${contact.name}</h3>
+            <p><strong>Phone:</strong> ${contact.phone}</p>
+            <p><strong>Email:</strong> ${contact.email}</p>
+
+            <div class="actions">
+                <button class="edit-btn" onclick="editContact('${contact.id}','${contact.name}','${contact.phone}','${contact.email}')">
+                    Edit
+                </button>
+
+                <button class="delete-btn" onclick="deleteContact('${contact.id}')">
+                    Delete
+                </button>
+            </div>
+        `;
+
+        contactListId.appendChild(card);
+    });
+}
+
+
+contactForm.addEventListener("submit", async function(e) {
+
+    e.preventDefault();
+
+    const name = nameId.value.trim();
+    const phone = phoneId.value.trim();
+    const email = emailId.value.trim();
+
+    if (name === "" || phone === "" || email === "") {
+        showMessage("All fields are required", "red");
+        return;
+    }
+
+    const phonePattern = /^[0-9]{10}$/;
+
+    if (!phonePattern.test(phone)) {
+        showMessage("Phone number must contain 10 digits", "red");
+        return;
+    }
+
+    const contactData = {
+        name: name,
+        phone: phone,
+        email: email
+    };
+
+    try {
+           if (contactId.value) {
+             const response = await fetch(`${API_URL}/${contactId.value}`, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(contactData)
+            });
+
+            if (!response.ok) {
+                throw new Error("Failed to update contact");
+            }
+
+            showMessage("Contact updated successfully", "green");
+
+        } else {
+
+            const response = await fetch(API_URL, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(contactData)
+            });
+
+            if (!response.ok) {
+                throw new Error("Failed to add contact");
+            }
+
+            showMessage("Contact added successfully", "green");
+        }
+
+        contactForm.reset();
+        contactId.value = "";
+
+        fetchContacts();
+
+    } catch (error) {
+        showMessage(error.message, "red");
+    }
+});
+
+
+function editContact(id, name, phone, email) {
+
+    contactId.value = id;
+    nameId.value = name;
+    phoneId.value = phone;
+    emailId.value = email;
+}
+
+
+async function deleteContact(id) {
+
+    const confirmDelete = confirm("Are you sure want to delete this contactt?");
+
+    if (!confirmDelete) return;
+
+    try {
+
+        const response = await fetch(`${API_URL}/${id}`, {
+            method: "DELETE"
+        });
+
+        if (!response.ok) {
+            throw new Error("Failed to delete contact");
+        }
+
+        showMessage("Contact is deleted successfully", "green");
+
+        fetchContacts();
+
+    } catch (error) {
+        showMessage(error.message, "red");
+    }
+}
+
+
+searchId.addEventListener("keyup", async function() {
+
+    const searchValue = searchId.value.toLowerCase();
+
+    try {
+
+        const response = await fetch(API_URL);
+
+        if (!response.ok) {
+            throw new Error("Search failed");
+        }
+
+        const contacts = await response.json();
+
+        const filteredContacts = contacts.filter(contact =>
+            contact.name.toLowerCase().includes(searchValue)
+        );
+
+        displayContacts(filteredContacts);
+
+    } catch (error) {
+        showMessage(error.message, "red");
+    }
+});
+
+function showMessage(text, color) {
+    messageId.textContent = text;
+    messageId.style.color = color;
+
+    setTimeout(() => {
+        messageId.textContent = "";
+    }, 3000);
+}
+
+fetchContacts(); 
+  </script>
+</body>
